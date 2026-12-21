@@ -74,9 +74,33 @@ export const logoutUser = async (req, res) => {
     return res.status(err.statusCode).json({ success: false, message: err.message });
   }
   const user = req.user;
+  if (!user) {
+    const err = new Error("User not found");
+    err.statusCode = 404;
+    return res.status(err.statusCode).json({ success: false, message: err.message });
+  }
     await tokenModel.create({ token, userId: user.id });
 
   clearAuthCookie(res);
   
   res.status(200).json({ success: true, message: "User logged out successfully" });
 };
+
+export const getCurrentUser = async (req, res) => {
+  const user = req.user;
+  if(!user) {
+    const err = new Error("User not found");
+    err.statusCode = 404;
+    return res.status(err.statusCode).json({ success: false, message: err.message });
+  }
+  res.status(200).json({
+    success: true,
+    data: {
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+      },
+    },
+  });
+}

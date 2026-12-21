@@ -1,5 +1,5 @@
 import { body } from "express-validator";
-
+import { valid } from "../middleware/validate.middleware.js";
 export const registerValidationRules = [
   body("name")
     .trim()
@@ -28,6 +28,7 @@ export const registerValidationRules = [
     .bail()
     .custom((value, { req }) => value === req.body.password)
     .withMessage("Passwords do not match"),
+    valid
 ];
 
 export const loginValidationRules = [
@@ -42,4 +43,5 @@ export const loginValidationRules = [
     body("password")
     .notEmpty()
     .withMessage("Password is required"),
+    valid
 ];

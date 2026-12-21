@@ -9,6 +9,7 @@ import notFound from "./middleware/not-found.middleware.js";
 import config from "./config/config.js";
 import { apiRateLimiter, authRateLimiter } from "./middleware/rate-limit.middlware.js";
 import authRouter from "./routes/auth.routes.js";
+import projectRouter from "./routes/project.routes.js";
 const app = express();
 app.use(helmet());
 app.use(
@@ -25,7 +26,8 @@ app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 app.use(apiRateLimiter);
 app.use("/api/health", healthRouter);
-app.use("/api/auth",authRateLimiter, authRouter);
+app.use("/api/auth", authRouter);
+app.use("/api/projects", projectRouter);
 app.use(notFound);
 app.use(errorHandler);
 export default app;

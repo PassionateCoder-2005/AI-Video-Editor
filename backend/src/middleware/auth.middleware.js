@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import config from "../config/config.js";
 import tokenModel from "../models/token.models.js";
 export const authMiddleware = async(req, res, next) => {
-    const token=req.cookies[config.COOKIE_NAME];
+    const token=req.cookies.accessToken;
     if(!token){
         console.log("No token found in cookies");
         return res.status(401).json({message:"Unauthorized"});

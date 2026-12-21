@@ -7,8 +7,7 @@ export const generateToken = async(user) => {
         email: user.email,
         role: user.role,
     };
-    const token = jwt.sign(payload, config.JWT_SECRET, {
+    return await jwt.sign(payload, config.JWT_SECRET, {
         expiresIn: config.JWT_EXPIRES_IN,
     });
-    return token;
 };
