@@ -10,6 +10,8 @@ const config = {
   CLIENT_URL: process.env.CLIENT_URL,
   JWT_SECRET: process.env.JWT_SECRET,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
+  AWS_REGION: process.env.AWS_REGION,
+  AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME,
 
   // Auth cookie settings
   COOKIE_NAME: "accessToken",
@@ -38,5 +40,10 @@ if (!config.JWT_SECRET) {
 if (!config.JWT_EXPIRES_IN) {
   throw new Error("JWT_EXPIRES_IN is not defined in the environment variables");
 }
-
+if(!config.AWS_REGION) {
+  throw new Error("AWS_REGION is not defined in the environment variables");
+}
+if(!config.AWS_S3_BUCKET_NAME) {
+  throw new Error("AWS_S3_BUCKET_NAME is not defined in the environment variables");
+}
 export default config;
