@@ -3,7 +3,9 @@ import mongoose from "mongoose";
 import projectModel from "../models/project.models.js";
 import videoModel from "../models/video.models.js";
 import { generateUploadUrl, getObjectMetadata } from "../utils/s3.utils.js";
-
+import { DeleteObjectCommand} from "@aws-sdk/client-s3";
+import s3Client from "../config/s3.js";
+import config from "../config/config.js";
 // contentType -> file extension mapping
 const EXTENSION_BY_CONTENT_TYPE = {
   "video/mp4": "mp4",
@@ -120,6 +122,128 @@ export const confirmUpload = async (req, res, next) => {
           createdAt: video.createdAt,
         },
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getVideosByProject = async (req, res, next) => {
+  try {
+    const { projectId } = req.params;
+    const userId = req.user.id;
+
+    if (!mongoose.Types.ObjectId.isValid(projectId)) {
+      const err = new Error("Project not found");
+      err.statusCode = 404;
+      return next(err);
+    }
+
+    const project = await projectModel.findOne({ _id: projectId, userId });
+    if (!project) {
+      const err = new Error("Project not found");
+      err.statusCode = 404;
+      return next(err);
+    }
+
+const videos = await videoModel.find({ projectId, userId }).sort({ createdAt: -1 });
+    return res.status(200).json({
+      success: true,
+      message: "Videos retrieved successfully",
+      data: { videos },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+export const getVideoById = async (req, res, next) => {
+  try {
+    const { videoId } = req.params;
+    const userId = req.user.id;
+
+    if (!mongoose.Types.ObjectId.isValid(videoId)) {
+      const err = new Error("Video not found");
+      err.statusCode = 404;
+      return next(err);
+    }
+
+    const video = await videoModel.findOne({ _id: videoId, userId });
+    if (!video) {
+      const err = new Error("Video not found");
+      err.statusCode = 404;
+      return next(err);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Video retrieved successfully",
+      data: { video },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteVideo = async (req, res, next) => {
+  try {
+    const { videoId } = req.params;
+    const userId = req.user.id;
+
+    if (!mongoose.Types.ObjectId.isValid(videoId)) {
+      const err = new Error("Video not found");
+      err.statusCode = 404;
+      return next(err);
+    }
+
+    const video = await videoModel.findOne({ _id: videoId, userId });
+    if (!video) {
+      const err = new Error("Video not found");
+      err.statusCode = 404;
+      return next(err);
+    }
+
+    const deleteCommand = new DeleteObjectCommand({
+      Bucket: config.AWS_S3_BUCKET_NAME,
+      Key: video.s3Key,
+    });
+
+    await s3Client.send(deleteCommand);
+    await videoModel.deleteOne({ _id: videoId, userId });
+
+    return res.status(200).json({
+      success: true,
+      message: "Video deleted successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateVideo=async (req, res, next) => {
+  try {
+    const { videoId } = req.params;
+    const userId = req.user.id;
+    const { originalName } = req.body;
+    if(!mongoose.Types.ObjectId.isValid(videoId)){
+      const err = new Error("Video not found");
+      err.statusCode = 404;
+      return next(err);
+    }
+    if(!originalName || typeof originalName !== "string" || originalName.trim() === ""){
+      const err = new Error("Invalid originalName");
+      err.statusCode = 400;
+      return next(err);
+    }
+    const video = await videoModel.findOne({ _id: videoId, userId });
+    if (!video) {
+      const err = new Error("Video not found");
+      err.statusCode = 404;
+      return next(err);
+    }
+    await videoModel.updateOne({ _id: videoId, userId }, { originalName });
+    return res.status(200).json({
+      success: true,
+      message: "Video updated successfully",
     });
   } catch (error) {
     next(error);
