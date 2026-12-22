@@ -29,3 +29,7 @@ const videoSchema = new mongoose.Schema(
         timestamps: true
     }
 );
+
+const videoModel = mongoose.model("video", videoSchema);
+
+export default videoModel;
