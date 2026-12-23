@@ -3,6 +3,7 @@ import { generateToken } from "../utils/tokenGenrate.js";
 import { setAuthCookie , clearAuthCookie} from "../utils/cookieSetRemove.js";
 import tokenModel from "../models/token.models.js";
 import config from "../config/config.js";
+
 export const registerUser = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
@@ -103,4 +104,4 @@ export const getCurrentUser = async (req, res) => {
       },
     },
   });
-}
+};

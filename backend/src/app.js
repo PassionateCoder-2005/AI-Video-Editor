@@ -11,6 +11,7 @@ import { apiRateLimiter, authRateLimiter } from "./middleware/rate-limit.middlwa
 import authRouter from "./routes/auth.routes.js";
 import projectRouter from "./routes/project.routes.js";
 import videoRouter from "./routes/video.routes.js";
+import editingJobRouter from "./routes/editingJob.routes.js";
 const app = express();
 app.use(helmet());
 app.use(
@@ -30,6 +31,7 @@ app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/projects", projectRouter);
 app.use("/api/videos",videoRouter);
+app.use("/api/editing-jobs", editingJobRouter);
 app.use(notFound);
 app.use(errorHandler);
 export default app;
