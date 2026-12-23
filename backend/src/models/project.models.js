@@ -18,6 +18,7 @@ const projectSchema = new mongoose.Schema(
         },
         status: {
             type: String,
+            enum: ["draft", "active", "completed", "deleting"],
             default: "draft",
         },
     },

@@ -59,7 +59,9 @@ export const cutVideo = async (
 const videoInfo = await getVideoInfo(inputPath);
 
 if (startTime + duration > videoInfo.duration) {
-    throw new Error("Cut duration exceeds video length");
+  const err = new Error("Cut duration exceeds video length");
+  err.statusCode = 400;
+  throw err;
 }
     await execFileAsync("ffmpeg", [
         "-i", inputPath,
@@ -72,4 +74,15 @@ if (startTime + duration > videoInfo.duration) {
     ]);
 
     return outputPath;
+};
+export const generateThumbnail = async (inputPath, outputPath) => {
+  await execFileAsync("ffmpeg", [
+    "-i", inputPath,
+    "-ss", "1",
+    "-frames:v", "1",
+    "-y",
+    outputPath,
+  ]);
+
+  return outputPath;
 };

@@ -20,6 +20,11 @@ const videoSchema = new mongoose.Schema(
             type: String,
             required: true
         },
+        type: {
+            type: String,
+            enum: ["original", "edited"],
+            default: "original"
+        },
         status: {
             type: String,
             default: "uploaded"
