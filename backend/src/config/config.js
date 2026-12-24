@@ -12,6 +12,7 @@ const config = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
   AWS_REGION: process.env.AWS_REGION,
   AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME,
+  REDIS_URL: process.env.REDIS_URL,
 
   // Auth cookie settings
   COOKIE_NAME: "accessToken",
@@ -45,5 +46,8 @@ if(!config.AWS_REGION) {
 }
 if(!config.AWS_S3_BUCKET_NAME) {
   throw new Error("AWS_S3_BUCKET_NAME is not defined in the environment variables");
+}
+if(!config.REDIS_URL) {
+  throw new Error("REDIS_URL is not defined in the environment variables");
 }
 export default config;

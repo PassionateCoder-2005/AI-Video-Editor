@@ -150,7 +150,7 @@ export const getVideosByProject = async (req, res, next) => {
   try {
     const { projectId } = req.params;
     const userId = req.user.id;
-
+const { type } = req.query;
     if (!mongoose.Types.ObjectId.isValid(projectId)) {
       const err = new Error("Project not found");
       err.statusCode = 404;
@@ -163,8 +163,12 @@ export const getVideosByProject = async (req, res, next) => {
       err.statusCode = 404;
       return next(err);
     }
-
-const videos = await videoModel.find({ projectId, userId }).sort({ createdAt: -1 });
+const filter = {
+  projectId,
+  userId,
+  ...(type && { type }),
+};
+const videos = await videoModel.find(filter).sort({ createdAt: -1 });
     return res.status(200).json({
       success: true,
       message: "Videos retrieved successfully",

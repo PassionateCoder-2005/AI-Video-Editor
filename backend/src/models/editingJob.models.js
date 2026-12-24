@@ -19,10 +19,19 @@ const editingJobSchema = new mongoose.Schema(
       ref: "video",
       required: true,
     },
-
+    startTime: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    duration: {
+      type: Number,
+      required: true,
+      min: 0.1,
+    },
     status: {
       type: String,
-      enum: ["queued", "processing", "completed", "failed"],
+      enum: ["queued", "processing", "completed", "failed", "cancelled"],
       default: "queued",
     },
 
