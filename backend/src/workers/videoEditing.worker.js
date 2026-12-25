@@ -7,7 +7,11 @@ import redisConnection from "../config/redis.js";
 import editingJobModel from "../models/editingJob.models.js";
 import videoModel from "../models/video.models.js";
 import { downloadFromS3, uploadToS3 } from "../utils/s3.utils.js";
-import { cutVideo, generateThumbnail } from "../services/ffmpeg.service.js";
+import {
+    cutVideo,
+    generateThumbnail,
+    detectScenes
+} from "../services/ffmpeg.service.js";
 import { extractVideoMetadata } from "../services/videosMetadata.service.js";
 import mongoose from "mongoose";
 await connectDB();
@@ -56,6 +60,9 @@ const videoEditingWorker = new Worker(
 
             await downloadFromS3(originalVideo.s3Key, inputPath);
             console.log("Original video downloaded from S3");
+            const sceneTimestamps = await detectScenes(inputPath, 0.01);
+
+console.log("Detected scene timestamps:", sceneTimestamps);
 
             await editingJobModel.findByIdAndUpdate(editingJobId, {
                 stage: "cutting",
