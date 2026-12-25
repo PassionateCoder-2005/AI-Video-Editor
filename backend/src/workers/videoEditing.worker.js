@@ -7,7 +7,8 @@ import redisConnection from "../config/redis.js";
 import editingJobModel from "../models/editingJob.models.js";
 import videoModel from "../models/video.models.js";
 import { downloadFromS3, uploadToS3 } from "../utils/s3.utils.js";
-import { cutVideo } from "../services/ffmpeg.service.js";
+import { cutVideo, generateThumbnail } from "../services/ffmpeg.service.js";
+import { extractVideoMetadata } from "../services/videosMetadata.service.js";
 import mongoose from "mongoose";
 await connectDB();
 
@@ -19,12 +20,13 @@ const videoEditingWorker = new Worker(
         const { editingJobId } = job.data;
 
         const editingJob = await editingJobModel.findById(editingJobId);
-        if (!editingJob || editingJob.status === "cancelled") {
-            console.log(`Job ${editingJobId} was cancelled or not found`);
-            return;
-        }
         if (!editingJob) {
             throw new Error("Editing job not found");
+        }
+
+        if (editingJob.status === "cancelled") {
+            console.log(`Job ${editingJobId} was cancelled`);
+            return;
         }
 
         await editingJobModel.findByIdAndUpdate(editingJobId, {
@@ -68,7 +70,14 @@ const videoEditingWorker = new Worker(
             );
             console.log("Video editing completed successfully");
 
-            const { size } = await fs.stat(outputPath);
+            const editedMetadata = await extractVideoMetadata(outputPath);
+
+            console.log("Edited video metadata extracted:", editedMetadata);
+            const thumbnailPath = path.join(tempDir, "thumbnail.jpg");
+
+            await generateThumbnail(outputPath, thumbnailPath);
+
+            console.log("Edited video thumbnail generated");
 
             await editingJobModel.findByIdAndUpdate(editingJobId, {
                 stage: "uploading",
@@ -77,31 +86,54 @@ const videoEditingWorker = new Worker(
             await job.updateProgress(75);
             const editedS3Key = `users/${editingJob.userId}/projects/${editingJob.projectId}/edited/${editingJobId}.mp4`;
             await uploadToS3(outputPath, editedS3Key, "video/mp4");
-            console.log("Edited video uploaded to S3");
+            const thumbnailKey = `users/${editingJob.userId}/projects/${editingJob.projectId}/thumbnails/${editingJobId}.jpg`;
 
+            await uploadToS3(thumbnailPath, thumbnailKey, "image/jpeg");
+
+            console.log("Edited video thumbnail uploaded to S3");
+            console.log("Edited video uploaded to S3");
+            const latestVersion = await videoModel.findOne({
+                parentVideoId: originalVideo._id,
+                type: "edited"
+            }).sort({ version: -1 });
+
+            const nextVersion = latestVersion ? latestVersion.version + 1 : 2;
+            await videoModel.updateMany(
+                {
+                    parentVideoId: originalVideo._id,
+                    type: "edited",
+                    isLatest: true
+                },
+                {
+                    $set: { isLatest: false }
+                }
+            );
             const editedVideo = await videoModel.create({
                 userId: editingJob.userId,
                 projectId: editingJob.projectId,
                 originalName: `edited-${originalVideo.originalName}`,
                 s3Key: editedS3Key,
-                contentType: "video/mp4",
-                size,
+                thumbnailKey: thumbnailKey,
+                parentVideoId: originalVideo._id,
+                version: nextVersion,
+                isLatest: true,
                 type: "edited",
                 status: "uploaded",
+                ...editedMetadata
             });
             console.log("Edited video document created:", editedVideo._id);
 
             await editingJobModel.findOneAndUpdate(
-    { _id: editingJobId, status: "processing" },
-    {
-        status: "completed",
-        stage: "completed",
-        progress: 100,
-        resultVideoId: editedVideo._id,
-        errorMessage: null,
-    }
-);
-console.log("Editing job marked as completed");
+                { _id: editingJobId, status: "processing" },
+                {
+                    status: "completed",
+                    stage: "completed",
+                    progress: 100,
+                    resultVideoId: editedVideo._id,
+                    errorMessage: null,
+                }
+            );
+            console.log("Editing job marked as completed");
             await job.updateProgress(100);
         } finally {
             await fs
@@ -111,7 +143,7 @@ console.log("Editing job marked as completed");
     },
     {
         connection: redisConnection,
-        concurrency: 2,
+        concurrency: 1,
     }
 );
 
