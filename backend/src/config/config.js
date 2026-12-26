@@ -13,6 +13,7 @@ const config = {
   AWS_REGION: process.env.AWS_REGION,
   AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME,
   REDIS_URL: process.env.REDIS_URL,
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY,
 
   // Auth cookie settings
   COOKIE_NAME: "accessToken",
@@ -49,5 +50,8 @@ if(!config.AWS_S3_BUCKET_NAME) {
 }
 if(!config.REDIS_URL) {
   throw new Error("REDIS_URL is not defined in the environment variables");
+}
+if(!config.GEMINI_API_KEY) {
+  throw new Error("GEMINI_API_KEY is not defined in the environment variables");
 }
 export default config;

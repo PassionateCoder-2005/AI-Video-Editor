@@ -29,22 +29,74 @@ const editingJobSchema = new mongoose.Schema(
       required: true,
       min: 0.1,
     },
-    smartCut: {
-  enabled: {
-    type: Boolean,
-    default: false,
-  },
-  minSceneDuration: {
-    type: Number,
-    default: 2,
-    min: 0.5,
-  },
-  maxSceneDuration: {
-    type: Number,
-    default: 10,
-    min: 1,
-  },
+   
+smartCut: {
+    enabled: {
+        type: Boolean,
+        default: false,
+    },
+    minSceneDuration: {
+        type: Number,
+        default: 2,
+        min: 0.5,
+    },
+    maxSceneDuration: {
+        type: Number,
+        default: 10,
+        min: 1,
+    },
 },
+
+aiHighlights: {
+    enabled: {
+        type: Boolean,
+        default: false,
+    },
+    results: [
+        {
+            startTime: {
+                type: Number,
+            },
+            endTime: {
+                type: Number,
+            },
+            score: {
+                type: Number,
+            },
+            reason: {
+                type: String,
+            },
+        },
+    ],
+},
+
+captions: {
+    enabled: {
+        type: Boolean,
+        default: false,
+    },
+    transcript: {
+        type: String,
+        default: "",
+    },
+    segments: [
+        {
+            startTime: {
+                type: Number,
+                required: true,
+            },
+            endTime: {
+                type: Number,
+                required: true,
+            },
+            text: {
+                type: String,
+                required: true,
+            },
+        },
+    ],
+},
+
     status: {
       type: String,
       enum: ["queued", "processing", "completed", "failed", "cancelled"],

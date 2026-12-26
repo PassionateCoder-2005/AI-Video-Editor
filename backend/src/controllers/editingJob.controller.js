@@ -6,7 +6,14 @@ import mongoose from "mongoose";
 
 export const createEditingJob = async (req, res, next) => {
     try {
-        const { projectId, videoId, startTime, duration } = req.body;
+        const {
+    projectId,
+    videoId,
+    startTime,
+    duration,
+    smartCut,
+    aiHighlights
+} = req.body;
         const userId = req.user.id;
         if (
             !projectId ||
@@ -41,12 +48,20 @@ export const createEditingJob = async (req, res, next) => {
             return next(err);
         }
         const editingJob = await editingJobModel.create({
-            userId,
-            projectId,
-            videoId,
-            startTime,
-            duration,
-        });
+    userId,
+    projectId,
+    videoId,
+    startTime,
+    duration,
+    smartCut: {
+        enabled: smartCut?.enabled ?? false,
+        minSceneDuration: smartCut?.minSceneDuration ?? 2,
+        maxSceneDuration: smartCut?.maxSceneDuration ?? 10,
+    },
+    aiHighlights: {
+        enabled: aiHighlights?.enabled ?? false,
+    },
+});
         await videoEditingQueue.add(
             "process-video",
             {

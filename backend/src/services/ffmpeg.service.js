@@ -1,5 +1,7 @@
+import fs from "node:fs/promises"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
+import path from "node:path";
 
 const execFileAsync = promisify(execFile)
 
@@ -14,6 +16,7 @@ export const getVideoMetadata = async (videoPath) => {
 
     return JSON.parse(stdout);
 };
+
 export const getVideoInfo = async (videoPath) => {
     const metadata = await getVideoMetadata(videoPath);
 
@@ -42,6 +45,7 @@ export const getVideoInfo = async (videoPath) => {
         bitrate: Number(videoStream.bit_rate) || null,
     };
 };
+
 export const cutVideo = async (
     inputPath,
     outputPath,
@@ -75,6 +79,43 @@ export const cutVideo = async (
 
     return outputPath;
 };
+
+export const mergeVideoSegments = async (
+    segmentPaths,
+    outputPath
+) => {
+    if (!segmentPaths.length) {
+        throw new Error("No video segments provided");
+    }
+
+    const concatContent = segmentPaths
+        .map((filePath) => `file '${filePath.replace(/\\/g, "/")}'`)
+        .join("\n");
+
+    const concatFilePath = outputPath.replace(
+        /\.mp4$/,
+        "-concat.txt"
+    );
+
+    await fs.writeFile(concatFilePath, concatContent);
+
+await execFileAsync("ffmpeg", [
+    "-f", "concat",
+    "-safe", "0",
+    "-i", concatFilePath,
+    "-c:v", "libx264",
+    "-preset", "veryfast",
+    "-crf", "23",
+    "-c:a", "aac",
+    "-b:a", "128k",
+    "-movflags", "+faststart",
+    "-y",
+    outputPath,
+]);
+
+    return outputPath;
+};
+
 export const generateThumbnail = async (inputPath, outputPath) => {
     await execFileAsync("ffmpeg", [
         "-i", inputPath,
@@ -121,3 +162,68 @@ console.log("Raw detected timestamps:", timestamps);
 
     return timestamps;
 };
+
+
+
+export const extractVideoFrames = async (
+    videoPath,
+    outputDir,
+    intervalSeconds = 2,
+    startTime = 0,
+    duration = null
+) => {
+    await fs.mkdir(outputDir, { recursive: true });
+
+    const outputPattern = path.join(
+        outputDir,
+        "frame-%04d.jpg"
+    );
+
+    const args = [];
+
+    if (startTime > 0) {
+        args.push("-ss", String(startTime));
+    }
+
+    args.push("-i", videoPath);
+
+    if (duration !== null) {
+        args.push("-t", String(duration));
+    }
+
+    args.push(
+        "-vf", `fps=1/${intervalSeconds}`,
+        "-q:v", "2",
+        "-y",
+        outputPattern
+    );
+
+    await execFileAsync("ffmpeg", args);
+
+    const files = (await fs.readdir(outputDir))
+        .filter((file) => file.endsWith(".jpg"))
+        .sort();
+
+    return files.map((file, index) => ({
+        timestamp: index * intervalSeconds,
+        path: path.join(outputDir, file),
+    }));
+};
+
+export const extractAudio = async (inputPath, outputPath) => {
+    await fs.mkdir(path.dirname(outputPath), {
+        recursive: true
+    });
+
+    await execFileAsync("ffmpeg", [
+        "-i", inputPath,
+        "-vn",
+        "-ac", "1",
+        "-ar", "16000",
+        "-c:a", "pcm_s16le",
+        "-y",
+        outputPath
+    ]);
+
+    return outputPath;
+};  
